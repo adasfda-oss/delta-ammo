@@ -1,0 +1,48 @@
+name: 采集子弹价格
+
+on:
+  schedule:
+    # 每 15 分钟。注意 GitHub 的定时任务会排队，实际触发常在 20~30 分钟一次
+    - cron: "*/15 * * * *"
+  workflow_dispatch:          # 也可以在网页上手动跑一次
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ammo-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 采集价格
+        run: python collect.py
+
+      - name: 生成曲线
+        if: always()
+        run: python build_chart.py
+
+      - name: 提交数据
+        run: |
+          git config user.name "ammo-bot"
+          git config user.email "ammo-bot@users.noreply.github.com"
+          git add -A data docs
+          if git diff --staged --quiet; then
+            echo "本次没有新数据，跳过提交"
+            exit 0
+          fi
+          git commit -m "data: $(date -u '+%Y-%m-%d %H:%M') UTC"
+          git pull --rebase --autostash origin main || true
+          git push

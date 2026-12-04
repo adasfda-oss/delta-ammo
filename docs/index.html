@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三角洲子弹价格曲线</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f5f6f8;color:#1a1d21;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1150px;margin:0 auto;padding:20px 14px 50px}
+h1{font-size:19px;margin:0 0 4px}
+.meta{color:#6b7280;font-size:12px;margin-bottom:16px}
+.layout{display:grid;grid-template-columns:250px 1fr;gap:14px;align-items:start}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #e6e8ec;border-radius:10px}
+.side{padding:12px;max-height:640px;display:flex;flex-direction:column}
+.side h2{font-size:12px;margin:0 0 8px;color:#4b5563;font-weight:650}
+#q{width:100%;padding:7px 10px;border:1px solid #dfe3e8;border-radius:6px;font-size:13px;margin-bottom:8px;outline:none}
+#q:focus{border-color:#7aa7d9}
+.list{overflow:auto;flex:1;margin:-2px}
+.it{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:12.5px}
+.it:hover{background:#f6f8fa}
+.it input{margin:0;accent-color:#2b6cb0}
+.it .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .ch{font-variant-numeric:tabular-nums;font-size:11.5px;min-width:46px;text-align:right}
+.up{color:#d92b2b}.dn{color:#0a9d5c}.fl{color:#98a0aa}
+.main{padding:14px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tab{padding:5px 12px;border:1px solid #dfe3e8;background:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;color:#4b5563}
+.tab.on{background:#2b6cb0;border-color:#2b6cb0;color:#fff}
+.hint{color:#9ca3af;font-size:11.5px;margin-left:auto}
+#chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.empty{color:#9ca3af;text-align:center;padding:80px 20px;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px}
+.lg{display:flex;align-items:center;gap:5px;color:#4b5563}
+.lg i{width:12px;height:3px;border-radius:2px;display:block}
+.tip{position:fixed;pointer-events:none;background:#1f2937;color:#fff;font-size:11.5px;
+  padding:5px 8px;border-radius:5px;opacity:0;transition:opacity .1s;white-space:nowrap;z-index:9}
+</style></head><body><div class="wrap">
+<h1>三角洲行动 · 子弹交易行价格曲线</h1>
+<div class="meta" id="meta"></div>
+<div class="layout">
+  <div class="panel side">
+    <h2>选择弹种（按波动排序）</h2>
+    <input id="q" placeholder="搜索…">
+    <div class="list" id="list"></div>
+  </div>
+  <div class="panel main">
+    <div class="bar">
+      <button class="tab on" data-m="abs">绝对价格</button>
+      <button class="tab" data-m="rel">涨跌幅 %</button>
+      <button class="tab" data-m="norm">归一化</button>
+      <span class="hint" id="hint"></span>
+    </div>
+    <svg id="chart" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+<script>
+const D = {"hours": ["12-04 23:15"], "series": {"625": {"name": "12.7x55mm PS12A", "grade": 3, "v": [519]}, "622": {"name": "12 Gauge 箭形弹", "grade": 3, "v": [523]}, "1212": {"name": "45-70 Govt RN", "grade": 3, "v": [524]}, "662": {"name": "9x19mm AP6.3", "grade": 3, "v": [351]}, "621": {"name": "12 Gauge独头 FTX", "grade": 3, "v": [519]}, "1223": {"name": ".300 BLK V-Max", "grade": 3, "v": [347]}, "669": {"name": "4.6x30mm FMJ SX", "grade": 4, "v": [1170]}, "647": {"name": "6.8x51mm FMJ", "grade": 4, "v": [1664]}, "643": {"name": "5.8x42mm DBP10", "grade": 4, "v": [1673]}, "670": {"name": "4.6x30mm Subsonic SX", "grade": 3, "v": [432]}, "644": {"name": "5.8x42mm DVP88", "grade": 3, "v": [433]}, "611": {"name": ".45 ACP AP", "grade": 4, "v": [1715]}, "659": {"name": "7.62x54R LPS", "grade": 4, "v": [1650]}, "667": {"name": "9x39mm SP6", "grade": 4, "v": [1681]}, "619": {"name": "12 Gauge 龙息弹", "grade": 4, "v": [1720]}, "641": {"name": "5.7x28mm SS193", "grade": 4, "v": [1683]}, "627": {"name": "12.7x55mm PD12双头弹", "grade": 4, "v": [3467]}, "655": {"name": "7.62x51mm BPZ", "grade": 3, "v": [468]}, "1211": {"name": "45-70 Govt FMJ", "grade": 4, "v": [1668]}, "630": {"name": "5.45x39mm BT", "grade": 4, "v": [1691]}, "1385": {"name": "5.7x28mm HT", "grade": 3, "v": [632]}, "614": {"name": ".50 AE FMJ", "grade": 4, "v": [650]}, "1389": {"name": ".300 BLK TIV", "grade": 4, "v": [1652]}, "620": {"name": "12 Gauge独头 AP-20", "grade": 4, "v": [631]}, "1390": {"name": "5.45x39mm SPALL", "grade": 4, "v": [1667]}, "661": {"name": "9x19mm PBP", "grade": 4, "v": [1516]}, "1070": {"name": "12.7x55mm PS12", "grade": 4, "v": [1517]}, "631": {"name": "5.45x39mm PS", "grade": 3, "v": [294]}, "1222": {"name": ".300 BLK FMJ", "grade": 4, "v": [1442]}, "672": {"name": "玻纤柳叶箭矢", "grade": 3, "v": [619]}, "673": {"name": "碳纤维穿甲箭矢", "grade": 5, "v": [6084]}, "660": {"name": "7.62x54R T46M", "grade": 3, "v": [442]}, "665": {"name": "9x39mm SP5", "grade": 3, "v": [464]}, "609": {"name": ".45 ACP JHP", "grade": 2, "v": [116]}, "642": {"name": "5.7x28mm L191", "grade": 3, "v": [390]}, "1069": {"name": "5.56x45mm M855", "grade": 3, "v": [391]}, "626": {"name": "12.7x55mm PS12B", "grade": 5, "v": [4783]}, "624": {"name": "12 Gauge独头 RIP", "grade": 2, "v": [133]}, "1210": {"name": "45-70 Govt FTX", "grade": 5, "v": [3835]}, "636": {"name": "5.56x45mm M855A1", "grade": 4, "v": [1191]}, "1360": {"name": "4.6x30mm CT", "grade": 4, "v": [2253]}, "635": {"name": "5.56x45mm M995", "grade": 5, "v": [4212]}, "646": {"name": "5.8x42mm DVC12", "grade": 5, "v": [4935]}, "666": {"name": "9x39mm BP", "grade": 5, "v": [4614]}, "1379": {"name": ".45 ACP Super", "grade": 5, "v": [4807]}, "623": {"name": "12 Gauge 8.5毫米鹿弹", "grade": 3, "v": [383]}, "629": {"name": "5.45x39mm BS", "grade": 5, "v": [4364]}, "1388": {"name": "5.56x45mm CINDER", "grade": 4, "v": [1575]}, "1384": {"name": "5.7x28mm HT+", "grade": 4, "v": [1746]}, "1361": {"name": "4.6x30mm FMJ ST", "grade": 4, "v": [1072]}, "1359": {"name": "12 Gauge DART", "grade": 4, "v": [520]}, "1071": {"name": "9x19mm PSO", "grade": 1, "v": [32]}, "668": {"name": "4.6x30mm AP SX", "grade": 5, "v": [3887]}, "664": {"name": "9x19mm Pst", "grade": 2, "v": [85]}, "658": {"name": "7.62x54R BT", "grade": 5, "v": [4894]}, "657": {"name": "7.62x51mm M62", "grade": 5, "v": [5967]}, "656": {"name": "7.62x51mm Ultra Nosler", "grade": 2, "v": [114]}, "654": {"name": "7.62x51mm M80", "grade": 4, "v": [1018]}, "653": {"name": "7.62x39mm BP", "grade": 4, "v": [1191]}, "651": {"name": "7.62x39mm LP", "grade": 1, "v": [43]}, "650": {"name": "7.62x39mm T45M", "grade": 2, "v": [111]}, "649": {"name": "7.62x39mm PS", "grade": 3, "v": [401]}, "648": {"name": "6.8x51mm Hybrid", "grade": 5, "v": [4789]}, "645": {"name": "5.8x42mm DBP87", "grade": 2, "v": [99]}, "640": {"name": "5.7x28mm SS190", "grade": 5, "v": [4832]}, "639": {"name": "5.7x28mm SS198LF", "grade": 1, "v": [38]}, "638": {"name": "5.7x28mm SS197SR", "grade": 2, "v": [97]}, "634": {"name": "5.56x45mm RRLP", "grade": 1, "v": [35]}, "633": {"name": "5.56x45mm FMJ", "grade": 2, "v": [79]}, "632": {"name": "5.45x39mm T", "grade": 2, "v": [100]}, "628": {"name": "5.45x39mm PRS", "grade": 1, "v": [40]}, "618": {"name": "12 Gauge 7毫米鹿弹", "grade": 1, "v": [28]}, "617": {"name": "12 Gauge独头 GT", "grade": 2, "v": [65]}, "616": {"name": ".50 AE HP", "grade": 2, "v": [164]}, "613": {"name": ".45 ACP RIP", "grade": 3, "v": [665]}, "610": {"name": ".45 ACP HS", "grade": 1, "v": [43]}, "607": {"name": ".357 Magnum HP", "grade": 2, "v": [162]}, "1395": {"name": ".300 BLK TTV", "grade": 5, "v": [6947]}, "663": {"name": "9x19mm RIP", "grade": 3, "v": [748]}, "1383": {"name": "7.62x51mm LS", "grade": 5, "v": [7085]}, "1221": {"name": ".300 BLK TAC-TX", "grade": 5, "v": [4968]}, "652": {"name": "7.62x39mm AP", "grade": 5, "v": [4971]}, "606": {"name": ".357 Magnum 9号霰射&#34;鼠弹&#34;", "grade": 3, "v": [273]}, "637": {"name": "5.7x28mm R37.F", "grade": 3, "v": [537]}, "1358": {"name": "4.6x30mm AP ST", "grade": 5, "v": [5911]}, "671": {"name": "碳纤维刺骨箭矢", "grade": 4, "v": [1924]}, "605": {"name": ".357 Magnum JHP", "grade": 3, "v": [439]}, "615": {"name": ".50 AE JHP", "grade": 3, "v": [384]}, "608": {"name": ".357 Magnum FMJ", "grade": 4, "v": [500]}, "612": {"name": ".45 ACP FMJ", "grade": 3, "v": [341]}}, "list": [{"id": "625", "name": "12.7x55mm PS12A", "grade": 3, "lo": 519, "hi": 519, "chg": 0.0, "n": 1}, {"id": "622", "name": "12 Gauge 箭形弹", "grade": 3, "lo": 523, "hi": 523, "chg": 0.0, "n": 1}, {"id": "1212", "name": "45-70 Govt RN", "grade": 3, "lo": 524, "hi": 524, "chg": 0.0, "n": 1}, {"id": "662", "name": "9x19mm AP6.3", "grade": 3, "lo": 351, "hi": 351, "chg": 0.0, "n": 1}, {"id": "621", "name": "12 Gauge独头 FTX", "grade": 3, "lo": 519, "hi": 519, "chg": 0.0, "n": 1}, {"id": "1223", "name": ".300 BLK V-Max", "grade": 3, "lo": 347, "hi": 347, "chg": 0.0, "n": 1}, {"id": "669", "name": "4.6x30mm FMJ SX", "grade": 4, "lo": 1170, "hi": 1170, "chg": 0.0, "n": 1}, {"id": "647", "name": "6.8x51mm FMJ", "grade": 4, "lo": 1664, "hi": 1664, "chg": 0.0, "n": 1}, {"id": "643", "name": "5.8x42mm DBP10", "grade": 4, "lo": 1673, "hi": 1673, "chg": 0.0, "n": 1}, {"id": "670", "name": "4.6x30mm Subsonic SX", "grade": 3, "lo": 432, "hi": 432, "chg": 0.0, "n": 1}, {"id": "644", "name": "5.8x42mm DVP88", "grade": 3, "lo": 433, "hi": 433, "chg": 0.0, "n": 1}, {"id": "611", "name": ".45 ACP AP", "grade": 4, "lo": 1715, "hi": 1715, "chg": 0.0, "n": 1}, {"id": "659", "name": "7.62x54R LPS", "grade": 4, "lo": 1650, "hi": 1650, "chg": 0.0, "n": 1}, {"id": "667", "name": "9x39mm SP6", "grade": 4, "lo": 1681, "hi": 1681, "chg": 0.0, "n": 1}, {"id": "619", "name": "12 Gauge 龙息弹", "grade": 4, "lo": 1720, "hi": 1720, "chg": 0.0, "n": 1}, {"id": "641", "name": "5.7x28mm SS193", "grade": 4, "lo": 1683, "hi": 1683, "chg": 0.0, "n": 1}, {"id": "627", "name": "12.7x55mm PD12双头弹", "grade": 4, "lo": 3467, "hi": 3467, "chg": 0.0, "n": 1}, {"id": "655", "name": "7.62x51mm BPZ", "grade": 3, "lo": 468, "hi": 468, "chg": 0.0, "n": 1}, {"id": "1211", "name": "45-70 Govt FMJ", "grade": 4, "lo": 1668, "hi": 1668, "chg": 0.0, "n": 1}, {"id": "630", "name": "5.45x39mm BT", "grade": 4, "lo": 1691, "hi": 1691, "chg": 0.0, "n": 1}, {"id": "1385", "name": "5.7x28mm HT", "grade": 3, "lo": 632, "hi": 632, "chg": 0.0, "n": 1}, {"id": "614", "name": ".50 AE FMJ", "grade": 4, "lo": 650, "hi": 650, "chg": 0.0, "n": 1}, {"id": "1389", "name": ".300 BLK TIV", "grade": 4, "lo": 1652, "hi": 1652, "chg": 0.0, "n": 1}, {"id": "620", "name": "12 Gauge独头 AP-20", "grade": 4, "lo": 631, "hi": 631, "chg": 0.0, "n": 1}, {"id": "1390", "name": "5.45x39mm SPALL", "grade": 4, "lo": 1667, "hi": 1667, "chg": 0.0, "n": 1}, {"id": "661", "name": "9x19mm PBP", "grade": 4, "lo": 1516, "hi": 1516, "chg": 0.0, "n": 1}, {"id": "1070", "name": "12.7x55mm PS12", "grade": 4, "lo": 1517, "hi": 1517, "chg": 0.0, "n": 1}, {"id": "631", "name": "5.45x39mm PS", "grade": 3, "lo": 294, "hi": 294, "chg": 0.0, "n": 1}, {"id": "1222", "name": ".300 BLK FMJ", "grade": 4, "lo": 1442, "hi": 1442, "chg": 0.0, "n": 1}, {"id": "672", "name": "玻纤柳叶箭矢", "grade": 3, "lo": 619, "hi": 619, "chg": 0.0, "n": 1}, {"id": "673", "name": "碳纤维穿甲箭矢", "grade": 5, "lo": 6084, "hi": 6084, "chg": 0.0, "n": 1}, {"id": "660", "name": "7.62x54R T46M", "grade": 3, "lo": 442, "hi": 442, "chg": 0.0, "n": 1}, {"id": "665", "name": "9x39mm SP5", "grade": 3, "lo": 464, "hi": 464, "chg": 0.0, "n": 1}, {"id": "609", "name": ".45 ACP JHP", "grade": 2, "lo": 116, "hi": 116, "chg": 0.0, "n": 1}, {"id": "642", "name": "5.7x28mm L191", "grade": 3, "lo": 390, "hi": 390, "chg": 0.0, "n": 1}, {"id": "1069", "name": "5.56x45mm M855", "grade": 3, "lo": 391, "hi": 391, "chg": 0.0, "n": 1}, {"id": "626", "name": "12.7x55mm PS12B", "grade": 5, "lo": 4783, "hi": 4783, "chg": 0.0, "n": 1}, {"id": "624", "name": "12 Gauge独头 RIP", "grade": 2, "lo": 133, "hi": 133, "chg": 0.0, "n": 1}, {"id": "1210", "name": "45-70 Govt FTX", "grade": 5, "lo": 3835, "hi": 3835, "chg": 0.0, "n": 1}, {"id": "636", "name": "5.56x45mm M855A1", "grade": 4, "lo": 1191, "hi": 1191, "chg": 0.0, "n": 1}, {"id": "1360", "name": "4.6x30mm CT", "grade": 4, "lo": 2253, "hi": 2253, "chg": 0.0, "n": 1}, {"id": "635", "name": "5.56x45mm M995", "grade": 5, "lo": 4212, "hi": 4212, "chg": 0.0, "n": 1}, {"id": "646", "name": "5.8x42mm DVC12", "grade": 5, "lo": 4935, "hi": 4935, "chg": 0.0, "n": 1}, {"id": "666", "name": "9x39mm BP", "grade": 5, "lo": 4614, "hi": 4614, "chg": 0.0, "n": 1}, {"id": "1379", "name": ".45 ACP Super", "grade": 5, "lo": 4807, "hi": 4807, "chg": 0.0, "n": 1}, {"id": "623", "name": "12 Gauge 8.5毫米鹿弹", "grade": 3, "lo": 383, "hi": 383, "chg": 0.0, "n": 1}, {"id": "629", "name": "5.45x39mm BS", "grade": 5, "lo": 4364, "hi": 4364, "chg": 0.0, "n": 1}, {"id": "1388", "name": "5.56x45mm CINDER", "grade": 4, "lo": 1575, "hi": 1575, "chg": 0.0, "n": 1}, {"id": "1384", "name": "5.7x28mm HT+", "grade": 4, "lo": 1746, "hi": 1746, "chg": 0.0, "n": 1}, {"id": "1361", "name": "4.6x30mm FMJ ST", "grade": 4, "lo": 1072, "hi": 1072, "chg": 0.0, "n": 1}, {"id": "1359", "name": "12 Gauge DART", "grade": 4, "lo": 520, "hi": 520, "chg": 0.0, "n": 1}, {"id": "1071", "name": "9x19mm PSO", "grade": 1, "lo": 32, "hi": 32, "chg": 0.0, "n": 1}, {"id": "668", "name": "4.6x30mm AP SX", "grade": 5, "lo": 3887, "hi": 3887, "chg": 0.0, "n": 1}, {"id": "664", "name": "9x19mm Pst", "grade": 2, "lo": 85, "hi": 85, "chg": 0.0, "n": 1}, {"id": "658", "name": "7.62x54R BT", "grade": 5, "lo": 4894, "hi": 4894, "chg": 0.0, "n": 1}, {"id": "657", "name": "7.62x51mm M62", "grade": 5, "lo": 5967, "hi": 5967, "chg": 0.0, "n": 1}, {"id": "656", "name": "7.62x51mm Ultra Nosler", "grade": 2, "lo": 114, "hi": 114, "chg": 0.0, "n": 1}, {"id": "654", "name": "7.62x51mm M80", "grade": 4, "lo": 1018, "hi": 1018, "chg": 0.0, "n": 1}, {"id": "653", "name": "7.62x39mm BP", "grade": 4, "lo": 1191, "hi": 1191, "chg": 0.0, "n": 1}, {"id": "651", "name": "7.62x39mm LP", "grade": 1, "lo": 43, "hi": 43, "chg": 0.0, "n": 1}, {"id": "650", "name": "7.62x39mm T45M", "grade": 2, "lo": 111, "hi": 111, "chg": 0.0, "n": 1}, {"id": "649", "name": "7.62x39mm PS", "grade": 3, "lo": 401, "hi": 401, "chg": 0.0, "n": 1}, {"id": "648", "name": "6.8x51mm Hybrid", "grade": 5, "lo": 4789, "hi": 4789, "chg": 0.0, "n": 1}, {"id": "645", "name": "5.8x42mm DBP87", "grade": 2, "lo": 99, "hi": 99, "chg": 0.0, "n": 1}, {"id": "640", "name": "5.7x28mm SS190", "grade": 5, "lo": 4832, "hi": 4832, "chg": 0.0, "n": 1}, {"id": "639", "name": "5.7x28mm SS198LF", "grade": 1, "lo": 38, "hi": 38, "chg": 0.0, "n": 1}, {"id": "638", "name": "5.7x28mm SS197SR", "grade": 2, "lo": 97, "hi": 97, "chg": 0.0, "n": 1}, {"id": "634", "name": "5.56x45mm RRLP", "grade": 1, "lo": 35, "hi": 35, "chg": 0.0, "n": 1}, {"id": "633", "name": "5.56x45mm FMJ", "grade": 2, "lo": 79, "hi": 79, "chg": 0.0, "n": 1}, {"id": "632", "name": "5.45x39mm T", "grade": 2, "lo": 100, "hi": 100, "chg": 0.0, "n": 1}, {"id": "628", "name": "5.45x39mm PRS", "grade": 1, "lo": 40, "hi": 40, "chg": 0.0, "n": 1}, {"id": "618", "name": "12 Gauge 7毫米鹿弹", "grade": 1, "lo": 28, "hi": 28, "chg": 0.0, "n": 1}, {"id": "617", "name": "12 Gauge独头 GT", "grade": 2, "lo": 65, "hi": 65, "chg": 0.0, "n": 1}, {"id": "616", "name": ".50 AE HP", "grade": 2, "lo": 164, "hi": 164, "chg": 0.0, "n": 1}, {"id": "613", "name": ".45 ACP RIP", "grade": 3, "lo": 665, "hi": 665, "chg": 0.0, "n": 1}, {"id": "610", "name": ".45 ACP HS", "grade": 1, "lo": 43, "hi": 43, "chg": 0.0, "n": 1}, {"id": "607", "name": ".357 Magnum HP", "grade": 2, "lo": 162, "hi": 162, "chg": 0.0, "n": 1}, {"id": "1395", "name": ".300 BLK TTV", "grade": 5, "lo": 6947, "hi": 6947, "chg": 0.0, "n": 1}, {"id": "663", "name": "9x19mm RIP", "grade": 3, "lo": 748, "hi": 748, "chg": 0.0, "n": 1}, {"id": "1383", "name": "7.62x51mm LS", "grade": 5, "lo": 7085, "hi": 7085, "chg": 0.0, "n": 1}, {"id": "1221", "name": ".300 BLK TAC-TX", "grade": 5, "lo": 4968, "hi": 4968, "chg": 0.0, "n": 1}, {"id": "652", "name": "7.62x39mm AP", "grade": 5, "lo": 4971, "hi": 4971, "chg": 0.0, "n": 1}, {"id": "606", "name": ".357 Magnum 9号霰射&#34;鼠弹&#34;", "grade": 3, "lo": 273, "hi": 273, "chg": 0.0, "n": 1}, {"id": "637", "name": "5.7x28mm R37.F", "grade": 3, "lo": 537, "hi": 537, "chg": 0.0, "n": 1}, {"id": "1358", "name": "4.6x30mm AP ST", "grade": 5, "lo": 5911, "hi": 5911, "chg": 0.0, "n": 1}, {"id": "671", "name": "碳纤维刺骨箭矢", "grade": 4, "lo": 1924, "hi": 1924, "chg": 0.0, "n": 1}, {"id": "605", "name": ".357 Magnum JHP", "grade": 3, "lo": 439, "hi": 439, "chg": 0.0, "n": 1}, {"id": "615", "name": ".50 AE JHP", "grade": 3, "lo": 384, "hi": 384, "chg": 0.0, "n": 1}, {"id": "608", "name": ".357 Magnum FMJ", "grade": 4, "lo": 500, "hi": 500, "chg": 0.0, "n": 1}, {"id": "612", "name": ".45 ACP FMJ", "grade": 3, "lo": 341, "hi": 341, "chg": 0.0, "n": 1}], "defaultOn": ["625", "622", "1212", "662", "621"]};
+const C = ['#2b6cb0','#d97706','#0a9d5c','#b83280','#6b46c1','#dc2626','#0891b2','#65a30d','#c2410c','#7c3aed'];
+const sel = new Set(D.defaultOn);
+let mode = 'abs';
+
+document.getElementById('meta').textContent =
+  `时间点 ${D.hours.length} 个（${D.hours[0]} → ${D.hours[D.hours.length-1]}）· 弹种 ${D.list.length} · 每 15 分钟一档，再攒 ${Math.max(0,672-D.hours.length)} 档满 7 天`;
+
+const listEl = document.getElementById('list');
+function renderList(kw=''){
+  listEl.innerHTML = '';
+  D.list.filter(s => !kw || s.name.toLowerCase().includes(kw)).forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'it';
+    const c = s.chg > 0.05 ? 'up' : s.chg < -0.05 ? 'dn' : 'fl';
+    d.innerHTML = `<input type="checkbox" ${sel.has(s.id)?'checked':''}>
+      <span class="nm">${s.name}</span>
+      <span class="ch ${c}">${s.chg>0?'+':''}${s.chg.toFixed(1)}%</span>`;
+    d.onclick = e => {
+      if (e.target.tagName !== 'INPUT') { e.preventDefault(); }
+      if (sel.has(s.id)) sel.delete(s.id); else if (sel.size < 10) sel.add(s.id);
+      renderList(document.getElementById('q').value.toLowerCase());
+      draw();
+    };
+    listEl.appendChild(d);
+  });
+}
+
+function draw(){
+  const svg = document.getElementById('chart');
+  const W=900,H=400,ml=52,mr=16,mt=16,mb=34;
+  const iw=W-ml-mr, ih=H-mt-mb;
+  const ids = [...sel].filter(id => D.series[id]);
+  document.getElementById('legend').innerHTML = ids.map((id,i)=>
+    `<span class="lg"><i style="background:${C[i%C.length]}"></i>${D.series[id].name}</span>`).join('');
+
+  if(!ids.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#9ca3af" font-size="13">左侧勾选弹种</text>`; return; }
+  if(D.hours.length < 2){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#9ca3af" font-size="13">目前只有 1 个时间点，等下一个 15 分钟档的数据就能成线</text>`; return; }
+
+  let vals = [];
+  ids.forEach(id => D.series[id].v.forEach(v => { if(v!==null) vals.push(v); }));
+  if(!vals.length){ svg.innerHTML=''; return; }
+
+  let data = ids.map(id => {
+    const raw = D.series[id].v;
+    if(mode==='abs') return {id, p: raw};
+    const base = raw.find(v=>v!==null) || 1;
+    if(mode==='rel') return {id, p: raw.map(v=> v===null?null:(v/base-1)*100)};
+    const mn = Math.min(...raw.filter(v=>v!==null)), mx = Math.max(...raw.filter(v=>v!==null));
+    const sp = (mx-mn)||1;
+    return {id, p: raw.map(v=> v===null?null:(v-mn)/sp)};
+  });
+
+  let all = [];
+  data.forEach(d => d.p.forEach(v=>{ if(v!==null) all.push(v); }));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if(lo===hi){ lo-=1; hi+=1; }
+  const pad=(hi-lo)*0.12; lo-=pad; hi+=pad;
+
+  const X = i => ml + iw * (i/(D.hours.length-1));
+  const Y = v => mt + ih * (1 - (v-lo)/(hi-lo));
+
+  let s = '';
+  // 网格 + Y 轴
+  for(let g=0; g<=4; g++){
+    const v = lo + (hi-lo)*g/4, y = Y(v);
+    s += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="#eef1f4" stroke-width="1"/>`;
+    const lab = mode==='abs' ? Math.round(v).toLocaleString()
+              : mode==='rel' ? v.toFixed(0)+'%' : v.toFixed(2);
+    s += `<text x="${ml-8}" y="${y+4}" text-anchor="end" fill="#98a0aa" font-size="10.5">${lab}</text>`;
+  }
+  // X 轴刻度
+  const step = Math.max(1, Math.ceil(D.hours.length/6));
+  for(let i=0;i<D.hours.length;i+=step){
+    s += `<text x="${X(i)}" y="${H-12}" text-anchor="middle" fill="#98a0aa" font-size="10">${D.hours[i]}</text>`;
+  }
+
+  data.forEach((d,di)=>{
+    const col = C[di%C.length];
+    let path='', started=false;
+    d.p.forEach((v,i)=>{
+      if(v===null){ started=false; return; }
+      path += (started?'L':'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' ';
+      started=true;
+    });
+    s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(D.hours.length <= 220){       // 点太密就不画点，避免手机卡顿
+      d.p.forEach((v,i)=>{
+        if(v===null) return;
+        s += `<circle cx="${X(i)}" cy="${Y(v)}" r="2.4" fill="#fff" stroke="${col}" stroke-width="1.4"/>`;
+      });
+    }
+  });
+  svg.innerHTML = s;
+  window.__pts = {data, X, Y, ml, iw};
+}
+
+// hover
+const tip = document.getElementById('tip');
+const svgEl = document.getElementById('chart');
+svgEl.addEventListener('mousemove', ev=>{
+  const p = window.__pts; if(!p) return;
+  const r = svgEl.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / r.width * 900;
+  let i = Math.round((x - p.ml)/p.iw*(D.hours.length-1));
+  if(i<0||i>=D.hours.length){ tip.style.opacity=0; return; }
+  let txt = D.hours[i];
+  p.data.forEach((d,di)=>{
+    const v = d.p[i]; if(v===null) return;
+    const show = mode==='abs' ? Math.round(v).toLocaleString()
+               : mode==='rel' ? v.toFixed(1)+'%' : v.toFixed(2);
+    txt += `<br><span style="color:${C[di%C.length]}">■</span> ${D.series[d.id].name}: ${show}`;
+  });
+  tip.innerHTML = txt;
+  tip.style.left = (ev.clientX+14)+'px';
+  tip.style.top = (ev.clientY+14)+'px';
+  tip.style.opacity = 1;
+});
+svgEl.addEventListener('mouseleave', ()=> tip.style.opacity=0);
+
+document.querySelectorAll('.tab').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); mode = b.dataset.m; draw();
+  };
+});
+document.getElementById('q').oninput = e => renderList(e.target.value.trim().toLowerCase());
+document.getElementById('hint').textContent = '最多同时看 10 条';
+
+renderList(); draw();
+</script></body></html>
