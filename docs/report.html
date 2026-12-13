@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三角洲行动 · 子弹交易行 行情复盘</title>
+<style>
+*{box-sizing:border-box}
+html{overflow-x:hidden}
+body{margin:0;overflow-x:hidden;background:#f4f5f7;color:#16181d;
+  font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+header{padding:8px 0 22px;border-bottom:1px solid #e3e5e9;margin-bottom:22px}
+.kicker{font-size:12px;color:#8b919c;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+h1{font-size:23px;line-height:1.35;margin:0 0 10px;letter-spacing:-.3px;font-weight:650}
+.sub{color:#6b7280;font-size:13px;margin:0}
+.sub b{color:#16181d;font-weight:600}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:26px}
+.card{background:#fff;border:1px solid #e3e5e9;border-radius:10px;padding:13px 15px}
+.card .k{font-size:12px;color:#8b919c;margin-bottom:5px}
+.card .v{font-size:21px;font-weight:650;letter-spacing:-.5px;line-height:1.2}
+.card .s{font-size:11px;color:#9ca3af;margin-top:3px}
+
+section{background:#fff;border:1px solid #e3e5e9;border-radius:12px;padding:18px 18px 14px;margin-bottom:20px}
+h2{font-size:15px;margin:0 0 4px;font-weight:650;letter-spacing:-.2px}
+.lead{font-size:13px;color:#6b7280;margin:0 0 16px}
+
+.chart-wrap{position:relative;width:100%;height:250px}
+
+.grow{display:grid;grid-template-columns:76px 1fr 62px 74px;align-items:center;gap:10px;margin-bottom:11px}
+.glab b{font-weight:600;font-size:13px} .glab span{color:#9ca3af;font-size:11px;margin-left:4px}
+.gbar{position:relative;height:16px;background:#f4f5f7;border-radius:3px}
+.gaxis{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#d8dbe0}
+.gbar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.gbar i.up{background:#d92b2b} .gbar i.dn{background:#0a9d5c} .gbar i.fl{background:#c8ccd3}
+.gval{text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.gval.up{color:#d92b2b} .gval.dn{color:#0a9d5c} .gval.fl{color:#8b919c}
+.gsub{font-size:11px;color:#9ca3af;text-align:right}
+@media(max-width:520px){
+  .grow{grid-template-columns:58px 1fr 52px;gap:8px}
+  .gsub{display:none}
+  h1{font-size:20px}
+  .wrap{padding:20px 13px 52px}
+  section{padding:16px 14px 12px}
+}
+
+.ranks{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:680px){.ranks{grid-template-columns:1fr 1fr;gap:26px}}
+.rhead{font-size:12px;font-weight:600;margin:2px 0 8px;padding-bottom:6px;border-bottom:1px solid #eef0f3}
+.rhead.a{color:#d92b2b} .rhead.b{color:#0a9d5c}
+ul.rlist{list-style:none;margin:0;padding:0}
+ul.rlist li{display:grid;grid-template-columns:18px 1fr auto;grid-template-areas:"i n p" "i x v";
+  gap:0 8px;padding:7px 0;border-bottom:1px solid #f6f7f9;align-items:center}
+ul.rlist li:last-child{border-bottom:none}
+.rk{grid-area:i;color:#b9bec7;font-size:11px;font-variant-numeric:tabular-nums}
+.nm{grid-area:n;font-size:13px;font-weight:520;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;min-width:0}
+.px{grid-area:p;font-size:11px;color:#9ca3af;font-variant-numeric:tabular-nums;
+  white-space:nowrap;text-align:right}
+.pct{grid-area:v;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.pct.up{color:#d92b2b} .pct.dn{color:#0a9d5c}
+.gr{display:inline-block;font-size:10px;line-height:15px;padding:0 4px;border-radius:3px;
+  background:#f2f4f6;color:#8b919c;margin-left:5px;vertical-align:1px;font-weight:400}
+
+.note{background:#fffdf7;border:1px solid #efe4cc;border-left:3px solid #d9a441;border-radius:8px;padding:14px 16px;font-size:13px;color:#4a3f28}
+.note h3{margin:0 0 8px;font-size:13px;color:#7a5c1f;font-weight:650}
+.note ul{margin:0;padding-left:17px} .note li{margin-bottom:5px}
+.note code{background:#f5efe0;padding:1px 4px;border-radius:3px;font-size:12px}
+
+.take{background:#f6f9f6;border:1px solid #dbe8dd;border-left:3px solid #3aa675;border-radius:8px;padding:14px 16px;font-size:13px;color:#2c4438;margin-top:20px}
+.take h3{margin:0 0 8px;font-size:13px;color:#22563f;font-weight:650}
+.take b{color:#12241b}
+
+.foot{color:#9ca3af;font-size:11px;margin-top:22px;line-height:1.8}
+.foot a{color:#5b6b7f}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#eef1f5;color:#5b6470;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Delta Force · Auction House</div>
+  <h1>三角洲行动 · 子弹交易行 行情复盘</h1>
+  <p class="sub">采样 <b>2026-12-04 → 2026-12-13</b> ｜ <b>161</b> 个时段 ｜ <b>90</b> 种弹药 ｜ 数据来自 orzice 公开行情</p>
+</header>
+
+<div class="cards">
+  <div class="card"><div class="k">监控时长</div><div class="v">8.6 天</div><div class="s">208 小时连续采样</div></div>
+  <div class="card"><div class="k">整体水位</div><div class="v up">+14.6%</div><div class="s">90 种中位价 641 → 734</div></div>
+  <div class="card"><div class="k">涨 / 跌 / 平</div><div class="v"><span class="up">45</span> / <span class="dn">15</span> / <span class="fl">28</span></div><div class="s">中位 +1.4%</div></div>
+  <div class="card"><div class="k">日内价差</div><div class="v">12.1%</div><div class="s">夜盘 vs 晚盘</div></div>
+</div>
+
+<section>
+  <h2>价格在一天里有明显的节律</h2>
+  <p class="lead">把 161 个时段按小时聚合，取 90 种弹药的中位价。凌晨在线人数少、挂单稀疏，价格被压在低位；晚间高峰需求集中释放。</p>
+  <div class="chart-wrap"><canvas id="c1" role="img" aria-label="按小时的子弹价格相对全天均价的偏离百分比"></canvas></div>
+  <p class="lead" style="margin:12px 0 0;font-size:12px">
+    <span class="pill">最便宜 00 时 · 低 -6.9%</span>
+    <span class="pill">最贵 13 时 · 高 4.6%</span>
+  </p>
+</section>
+
+<section>
+  <h2>只有 3 级弹在涨</h2>
+  <p class="lead">按等级看全周期中位涨跌。低级弹消耗量大、制造跟不上，高级弹反而是存量博弈，几乎没动。</p>
+  <div class="grow">
+  <div class="glab"><b>1 级</b><span>6 种</span></div>
+  <div class="gbar"><div class="gaxis"></div><i class="fl" style="width:0.0%;left:50%"></i></div>
+  <div class="gval fl">+0.0%</div>
+  <div class="gsub">0 涨 / 0 跌</div>
+</div><div class="grow">
+  <div class="glab"><b>2 级</b><span>11 种</span></div>
+  <div class="gbar"><div class="gaxis"></div><i class="fl" style="width:0.0%;left:50%"></i></div>
+  <div class="gval fl">+0.0%</div>
+  <div class="gsub">3 涨 / 0 跌</div>
+</div><div class="grow">
+  <div class="glab"><b>3 级</b><span>25 种</span></div>
+  <div class="gbar"><div class="gaxis"></div><i class="up" style="width:50.0%;left:50%"></i></div>
+  <div class="gval up">+13.9%</div>
+  <div class="gsub">20 涨 / 1 跌</div>
+</div><div class="grow">
+  <div class="glab"><b>4 级</b><span>28 种</span></div>
+  <div class="gbar"><div class="gaxis"></div><i class="up" style="width:3.8%;left:50%"></i></div>
+  <div class="gval up">+1.1%</div>
+  <div class="gsub">14 涨 / 7 跌</div>
+</div><div class="grow">
+  <div class="glab"><b>5 级</b><span>18 种</span></div>
+  <div class="gbar"><div class="gaxis"></div><i class="fl" style="width:0.0%;left:50%"></i></div>
+  <div class="gval fl">+0.0%</div>
+  <div class="gsub">8 涨 / 7 跌</div>
+</div>
+</section>
+
+<section>
+  <h2>涨跌榜（8 天全周期）</h2>
+  <p class="lead">已排除 9x19mm PSO / Pst —— 这两个弹种在采样期间被站点改了标签，前后价格不可比。</p>
+  <div class="ranks">
+    <div>
+      <div class="rhead a">涨幅前十</div>
+      <ul class="rlist"><li>
+  <span class="rk">1</span>
+  <span class="nm">5.45x39mm PS<span class="gr">3 级</span></span>
+  <span class="px">294 → 459</span>
+  <span class="pct up">▲ 56.1%</span>
+</li><li>
+  <span class="rk">2</span>
+  <span class="nm">.45 ACP FMJ<span class="gr">3 级</span></span>
+  <span class="px">341 → 521</span>
+  <span class="pct up">▲ 52.8%</span>
+</li><li>
+  <span class="rk">3</span>
+  <span class="nm">7.62x39mm PS<span class="gr">3 级</span></span>
+  <span class="px">401 → 596</span>
+  <span class="pct up">▲ 48.6%</span>
+</li><li>
+  <span class="rk">4</span>
+  <span class="nm">9x39mm SP5<span class="gr">3 级</span></span>
+  <span class="px">464 → 664</span>
+  <span class="pct up">▲ 43.1%</span>
+</li><li>
+  <span class="rk">5</span>
+  <span class="nm">9x19mm AP6.3<span class="gr">3 级</span></span>
+  <span class="px">351 → 501</span>
+  <span class="pct up">▲ 42.7%</span>
+</li><li>
+  <span class="rk">6</span>
+  <span class="nm">5.56x45mm M855<span class="gr">3 级</span></span>
+  <span class="px">391 → 526</span>
+  <span class="pct up">▲ 34.5%</span>
+</li><li>
+  <span class="rk">7</span>
+  <span class="nm">.357 Magnum JHP<span class="gr">3 级</span></span>
+  <span class="px">439 → 579</span>
+  <span class="pct up">▲ 31.9%</span>
+</li><li>
+  <span class="rk">8</span>
+  <span class="nm">5.7x28mm L191<span class="gr">3 级</span></span>
+  <span class="px">390 → 510</span>
+  <span class="pct up">▲ 30.8%</span>
+</li><li>
+  <span class="rk">9</span>
+  <span class="nm">.50 AE FMJ<span class="gr">4 级</span></span>
+  <span class="px">650 → 830</span>
+  <span class="pct up">▲ 27.7%</span>
+</li><li>
+  <span class="rk">10</span>
+  <span class="nm">.50 AE JHP<span class="gr">3 级</span></span>
+  <span class="px">384 → 484</span>
+  <span class="pct up">▲ 26.0%</span>
+</li></ul>
+    </div>
+    <div>
+      <div class="rhead b">跌幅前十</div>
+      <ul class="rlist"><li>
+  <span class="rk">1</span>
+  <span class="nm">7.62x51mm LS<span class="gr">5 级</span></span>
+  <span class="px">7,085 → 5,867</span>
+  <span class="pct dn">▼ 17.2%</span>
+</li><li>
+  <span class="rk">2</span>
+  <span class="nm">5.56x45mm CINDER<span class="gr">4 级</span></span>
+  <span class="px">1,575 → 1,400</span>
+  <span class="pct dn">▼ 11.1%</span>
+</li><li>
+  <span class="rk">3</span>
+  <span class="nm">5.56x45mm M855A1<span class="gr">4 级</span></span>
+  <span class="px">1,191 → 1,101</span>
+  <span class="pct dn">▼ 7.6%</span>
+</li><li>
+  <span class="rk">4</span>
+  <span class="nm">5.7x28mm HT<span class="gr">3 级</span></span>
+  <span class="px">632 → 587</span>
+  <span class="pct dn">▼ 7.1%</span>
+</li><li>
+  <span class="rk">5</span>
+  <span class="nm">5.7x28mm HT+<span class="gr">4 级</span></span>
+  <span class="px">1,746 → 1,623</span>
+  <span class="pct dn">▼ 7.0%</span>
+</li><li>
+  <span class="rk">6</span>
+  <span class="nm">7.62x39mm AP<span class="gr">5 级</span></span>
+  <span class="px">4,971 → 4,671</span>
+  <span class="pct dn">▼ 6.0%</span>
+</li><li>
+  <span class="rk">7</span>
+  <span class="nm">碳纤维穿甲箭矢<span class="gr">5 级</span></span>
+  <span class="px">6,084 → 5,794</span>
+  <span class="pct dn">▼ 4.8%</span>
+</li><li>
+  <span class="rk">8</span>
+  <span class="nm">5.56x45mm M995<span class="gr">5 级</span></span>
+  <span class="px">4,212 → 4,017</span>
+  <span class="pct dn">▼ 4.6%</span>
+</li><li>
+  <span class="rk">9</span>
+  <span class="nm">5.45x39mm BT<span class="gr">4 级</span></span>
+  <span class="px">1,691 → 1,616</span>
+  <span class="pct dn">▼ 4.4%</span>
+</li><li>
+  <span class="rk">10</span>
+  <span class="nm">9x19mm PBP<span class="gr">4 级</span></span>
+  <span class="px">1,516 → 1,456</span>
+  <span class="pct dn">▼ 4.0%</span>
+</li></ul>
+    </div>
+  </div>
+</section>
+
+<div class="note">
+  <h3>数据质量说明：12-10 站点串过数据</h3>
+  <ul>
+    <li>12-10 00:15 ~ 10:00 期间，orzice 的列表页出现批量串号，约 10 个弹种的价格被换成了别的弹的价（<code>7.62x51mm M62</code> 从 5967 掉到 1018、<code>5.7x28mm R37.F</code> 从 547 掉到 38），7 小时后自行恢复。</li>
+    <li>这是站点数据源故障，不是抓取问题。已用「单档突变 &gt; 40% 且事后回跳」的规则识别出 12 处污染段、共 66 行，从数据集中剔除（占 0.46%），该规则已接入每次采集流程。</li>
+    <li>此外采集本身有偶发失败：站点返回空页时完整性校验会拦住整次写入，宁可缺一档也不写脏数据。</li>
+  </ul>
+</div>
+
+<div class="take">
+  <h3>可以怎么用</h3>
+  <ul style="margin:0;padding-left:17px">
+    <li>省钱：<b>凌晨 0 点到 4 点</b>挂买单，比全天均价低约 7%。</li>
+    <li>出手：<b>晚上 19 点到 21 点</b>挂卖单，比均价高约 4.6%。同样的弹两头操作，价差 12%。</li>
+    <li>选品：真要囤就囤 <b>3 级弹</b>，这波系统性通胀还没停；5 级弹在阴跌，别追。</li>
+  </ul>
+</div>
+
+<p class="foot">
+  价格单位：哈夫币。数据为公开行情快照，含站点偶发错值已清洗，仍可能存在少量误差。<br>
+  仅作行情参考，不构成任何交易建议。｜ <a href="./index.html">查看逐时段价格曲线 →</a>
+</p>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const D = {"hours": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], "hourDev": [-6.9, -6.9, -6.8, -6.9, -5.8, -2.9, -2.3, -2.3, 0.0, -0.1, 2.3, 0.0, 0.0, 4.6, 4.6, 1.2, 2.3, 4.5, 4.5, 4.6, 4.5, 4.6, 2.8, -2.8], "gradeLabels": ["1 级", "2 级", "3 级", "4 级", "5 级"], "gradeMed": [0.0, 0.0, 13.9, 1.1, 0.0]};
+const UP = '#d92b2b', DN = '#0a9d5c', GRID = '#eef0f3', TXT = '#8b919c';
+
+new Chart(document.getElementById('c1'), {
+  type: 'bar',
+  data: {
+    labels: D.hours.map(h => String(h).padStart(2, '0')),
+    datasets: [{
+      data: D.hourDev,
+      backgroundColor: D.hourDev.map(v => v > 0 ? UP : DN),
+      borderWidth: 0,
+      borderRadius: 2
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => (c.raw > 0 ? '+' : '') + c.raw + '% 相对全天均价' } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, color: TXT, font: { size: 10 } } },
+      y: { grid: { color: GRID }, border: { display: false },
+           ticks: { color: TXT, font: { size: 11 }, callback: v => (v > 0 ? '+' : '') + v + '%' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

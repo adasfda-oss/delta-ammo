@@ -41,6 +41,10 @@ jobs:
         if: always()
         run: python build_chart.py
 
+      - name: 生成复盘页
+        if: always()
+        run: python gen_report.py
+
       - name: 提交数据
         run: |
           git config user.name "ammo-bot"
