@@ -33,6 +33,10 @@ jobs:
       - name: 采集价格
         run: python collect.py
 
+      - name: 清洗离群数据
+        if: always()
+        run: python clean.py
+
       - name: 生成曲线
         if: always()
         run: python build_chart.py
